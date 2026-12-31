@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -58,7 +59,17 @@ func provider(b Backend) (Provider, error) {
 		if b.API == "" {
 			b.API = "https://api.github.com"
 		}
-		k, e := jwt.ParseRSAPrivateKeyFromPEM([]byte(b.PrivateKey))
+		// Legacy deployments supply a mounted file. Keep offline policy commands
+		// independent of the file and never include its contents in an error.
+		pem := []byte(b.PrivateKey)
+		if !strings.Contains(b.PrivateKey, "-----BEGIN ") {
+			var err error
+			pem, err = os.ReadFile(b.PrivateKey)
+			if err != nil {
+				return nil, errors.New("cannot read GitHub App private key file")
+			}
+		}
+		k, e := jwt.ParseRSAPrivateKeyFromPEM(pem)
 		if e != nil || !endpoint(b.API) || b.AppID <= 0 {
 			return nil, errors.New("invalid GitHub App configuration")
 		}

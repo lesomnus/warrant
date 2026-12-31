@@ -36,7 +36,8 @@ out of proxy logs. Restart after configuration or credential changes.
   `token_file` is read on each JWKS fetch. Point it only at a trusted key service.
 - **backends** names the configured issuers of downstream credentials.
   A GitHub App needs an app ID, a PEM private key and installation in the
-  target organization. Its optional `api_base` defaults to the public API.
+  target organization. Set `private_key` to a mounted PEM file path or the PEM
+  text. The server reads a file only on startup. Its optional `api_base` defaults to the public API.
   An S3 backend needs STS credentials, the STS `endpoint`, `region` and
   `role_arn`. Set `s3_endpoint` when clients use a different data endpoint.
   HTTPS is required except for local loopback testing.

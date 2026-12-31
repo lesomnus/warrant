@@ -12,6 +12,8 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"sync/atomic"
@@ -168,5 +170,24 @@ func TestSTS(t *testing.T) {
 	policy, mode, e := sessionPolicy(d)
 	if e != nil || mode != "read" || strings.Contains(policy, "PutObject") || strings.Contains(policy, "ListBucket") {
 		t.Fatal("read-only policy")
+	}
+}
+
+func TestMountedGitHubKey(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "app.pem")
+	c := configFor(t, strings.Replace(legacyConfig, "${env:WARRANT_TEST_KEY}", path, 1))
+	if _, err := newServer(c); err == nil {
+		t.Fatal("missing key accepted")
+	}
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := newServer(c); err != nil {
+		t.Fatal(err)
 	}
 }
