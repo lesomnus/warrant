@@ -1,0 +1,43 @@
+name: Warrant
+description: Exchange a job OIDC token for a short-lived, policy-scoped credential.
+inputs:
+  url:
+    description: Trusted Warrant base URL or explicit /token or /v1/exchange endpoint
+    required: true
+  audience:
+    description: Audience configured on the issuer
+    required: true
+  grant:
+    description: Policy to request (optional for a single policy)
+    default: ''
+  export:
+    description: Optional environment variable for a GitHub installation token
+    default: ''
+outputs:
+  token:
+    description: GitHub App installation token
+  repository:
+    description: Comma-separated GitHub targets
+  expires_at:
+    description: UTC expiration
+  kind:
+    description: github-app or s3-sts
+  access_key_id:
+    description: Temporary access key ID
+  secret_access_key:
+    description: Temporary secret key
+  session_token:
+    description: Temporary session token
+  endpoint:
+    description: S3 endpoint
+  region:
+    description: S3 region
+  bucket:
+    description: Bucket name
+  prefix:
+    description: Authorized object prefix
+  access:
+    description: list, read or read-write
+runs:
+  using: node24
+  main: action.js

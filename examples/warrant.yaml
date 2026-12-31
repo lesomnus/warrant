@@ -1,0 +1,74 @@
+server:
+  addr: ":8080"
+
+issuers:
+  actions:
+    kind: github
+    issuer: https://token.actions.githubusercontent.com
+    audience: warrant
+  cluster:
+    kind: kubernetes
+    issuer: https://kubernetes.default.svc
+    audience: warrant
+    ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+
+backends:
+  app:
+    kind: github-app
+    org: example
+    app_id: 123456
+    private_key: ${env:GITHUB_APP_PRIVATE_KEY}
+  storage:
+    kind: s3-sts
+    endpoint: https://iam.example.com
+    s3_endpoint: https://s3.example.com
+    role_arn: arn:aws:iam::000000000000:role/cache
+    region: us-east-1
+    access_key_id: ${env:STS_ACCESS_KEY_ID}
+    secret_access_key: ${env:STS_SECRET_ACCESS_KEY}
+
+policy:
+  - name: buildkit
+    issuer: actions
+    match:
+      repository_owner_id: "123456"
+    grant:
+      backend: storage
+      bucket: buildkit
+      prefix: "repos/{{ repository_id }}/"
+      duration: 1h
+      permissions:
+        - allow: {objects: read, bucket: list}
+        - allow: {objects: write}
+          when:
+            event_name: push
+            ref: refs/heads/*
+            ref_protected: true
+
+  - name: deploy
+    issuer: actions
+    match:
+      repository_owner: example
+      repository_owner_id: "123456"
+    grant:
+      backend: app
+      repository: "{{ repository_name }}.deploy"
+      permissions:
+        - allow: {contents: read}
+        - allow: {contents: write, pull_requests: write}
+          when:
+            event_name: push
+            ref: refs/heads/main
+            ref_protected: true
+
+  - name: modules
+    issuer: cluster
+    match:
+      namespace: builds
+      serviceaccount: fetcher
+    grant:
+      backend: app
+      repositories: [common, framework]
+      permissions:
+        - allow: {contents: read}

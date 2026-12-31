@@ -1,0 +1,44 @@
+cases:
+  - grant: buildkit
+    repository: example/demo
+    repository_owner_id: "123456"
+    repository_id: "654321"
+    event_name: push
+    ref: refs/heads/dev
+    ref_protected: true
+    expect: buildkit/repos/654321/
+    permissions: bucket:list,objects:write
+  - grant: buildkit
+    repository: example/demo
+    repository_owner_id: "123456"
+    repository_id: "654321"
+    event_name: pull_request
+    ref: refs/pull/1/merge
+    expect: buildkit/repos/654321/
+    permissions: bucket:list,objects:read
+  - grant: buildkit
+    repository: another/demo
+    repository_owner_id: "888"
+    repository_id: "999"
+    expect: denied
+  - grant: deploy
+    repository: example/demo
+    repository_owner_id: "123456"
+    event_name: push
+    ref: refs/heads/main
+    ref_protected: true
+    expect: example/demo.deploy
+    permissions: contents:write,pull_requests:write
+  - grant: deploy
+    repository: example/demo
+    repository_owner_id: "123456"
+    event_name: push
+    ref: refs/heads/fix
+    ref_protected: true
+    expect: example/demo.deploy
+    permissions: contents:read
+  - grant: modules
+    namespace: builds
+    serviceaccount: fetcher
+    expect: example/common,example/framework
+    permissions: contents:read
